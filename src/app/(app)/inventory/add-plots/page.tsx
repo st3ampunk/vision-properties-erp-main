@@ -32,6 +32,7 @@ export default async function AddPlotsPage() {
     city: p.city,
     district: p.district,
     status: p.status,
+    guideline_value: p.guideline_value,
     groups: cats
       .filter((c) => c.project_id === p.id)
       .map((c) => ({ id: c.id, name: c.name })),

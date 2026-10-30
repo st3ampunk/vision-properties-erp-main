@@ -150,7 +150,7 @@ export default async function RegistrationDetailPage({
               <F label="District / City">
                 {[r.projects?.district, r.projects?.city].filter(Boolean).join(" · ") || "—"}
               </F>
-              <F label="Price / Sq.ft">{r.plots ? inr(r.plots.price_per_sqft) : "—"}</F>
+              <F label="GV / Sq.ft">{r.plots ? inr(r.plots.price_per_sqft) : "—"}</F>
               <F label="Total Plot Value">{b ? inr(totalValue) : "—"}</F>
             </Grid>
           </Section>

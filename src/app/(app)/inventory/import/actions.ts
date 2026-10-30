@@ -345,9 +345,10 @@ interface PlotRecord {
 
 async function analysePlots(sheet: Sheet): Promise<{ issues: RowIssue[]; records: PlotRecord[] }> {
   const sb = getSupabase();
-  const { data: projects } = await sb.from("projects").select("id, name");
+  const { data: projects } = await sb.from("projects").select("id, name, guideline_value");
   const projByName = new Map((projects ?? []).map((p) => [str(p.name).toLowerCase(), p.id as string]));
   const projIds = (projects ?? []).map((p) => p.id as string);
+  const gvByProject = new Map((projects ?? []).map((p) => [p.id as string, Number(p.guideline_value || 0)]));
 
   const takenPlotNo = new Set<string>(); // `${projectId}::${lowerPlotNo}`
   if (projIds.length) {
@@ -377,6 +378,12 @@ async function analysePlots(sheet: Sheet): Promise<{ issues: RowIssue[]; records
           column: "project",
           message: `Project "${projectName}" does not exist — create it first, or fix the spelling`,
         });
+      } else if (!(gvByProject.get(project_id)! > 0)) {
+        issues.push({
+          row,
+          column: "project",
+          message: `Project "${projectName}" has no Guideline Value — set it first, it prices the plots`,
+        });
       }
     }
 
@@ -387,13 +394,6 @@ async function analysePlots(sheet: Sheet): Promise<{ issues: RowIssue[]; records
       issues.push({ row, column: "sqft", message: `"${str(r.sqft)}" is not a number` });
     } else if (!(sqftCell.value > 0)) {
       issues.push({ row, column: "sqft", message: "Must be a number greater than 0" });
-    }
-
-    const priceCell = numCell(r.price_per_sqft, 0);
-    if (!priceCell.ok) {
-      issues.push({ row, column: "price_per_sqft", message: `"${str(r.price_per_sqft)}" is not a number` });
-    } else if (priceCell.value < 0) {
-      issues.push({ row, column: "price_per_sqft", message: "Cannot be negative" });
     }
 
     const status = normPlotStatus(r.status);
@@ -429,7 +429,7 @@ async function analysePlots(sheet: Sheet): Promise<{ issues: RowIssue[]; records
         block: str(r.block),
         plot_no,
         sqft: sqftCell.value,
-        price_per_sqft: priceCell.value,
+        price_per_sqft: gvByProject.get(project_id!)!,
         description: str(r.description) || null,
         status: status!,
       });
@@ -560,7 +560,6 @@ export async function importPlots(_prev: ImportState, formData: FormData): Promi
       cell(p.block),
       cell(p.plot_no),
       cell(p.sqft),
-      cell(p.price_per_sqft),
       cell(p.description),
       cell(p.status),
     ]);

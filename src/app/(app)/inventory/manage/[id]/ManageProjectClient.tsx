@@ -193,8 +193,8 @@ export default function ManageProjectClient({
                 <input name="sqft" type="number" min={1} step="0.01" className="input" required />
               </div>
               <div>
-                <label className="label">₹ / Sq.ft</label>
-                <input name="price_per_sqft" type="number" min={0} step="0.01" className="input" defaultValue={0} />
+                <label className="label">GV / Sq.ft</label>
+                <div className="input bg-[var(--surface-2)] tabular-nums">{inr(project.guideline_value)}</div>
               </div>
               <div className="flex items-end">
                 <SubmitButton className="btn-primary w-full" pendingLabel="Adding…">Add</SubmitButton>
@@ -256,8 +256,8 @@ export default function ManageProjectClient({
                       <input name="sqft" type="number" min={1} step="0.01" className="input" required defaultValue={pl.sqft} />
                     </div>
                     <div>
-                      <label className="label">₹ / Sq.ft</label>
-                      <input name="price_per_sqft" type="number" min={0} step="0.01" className="input" defaultValue={pl.price_per_sqft} />
+                      <label className="label">GV / Sq.ft</label>
+                      <div className="input bg-[var(--surface-2)] tabular-nums">{inr(project.guideline_value)}</div>
                     </div>
                     <div className="sm:col-span-2">
                       <label className="label">Description</label>

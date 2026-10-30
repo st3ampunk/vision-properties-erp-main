@@ -81,7 +81,7 @@ export default async function PlotDetailPage({
           <Row label="Plot No">{plot.plot_no}</Row>
           <Row label="Plot Type">{plot.plot_categories?.name ?? plot.block ?? "—"}</Row>
           <Row label="Sq.ft">{plot.sqft}</Row>
-          <Row label="Price / Sq.ft">{inr(plot.price_per_sqft)}</Row>
+          <Row label="GV / Sq.ft">{inr(plot.price_per_sqft)}</Row>
           <Row label="Total Plot Value">
             <span className="font-semibold">{inr(value)}</span>
           </Row>

@@ -112,12 +112,26 @@ export async function updateProject(formData: FormData): Promise<void> {
     status: String(formData.get("status") || "active") as ProjectStatus,
   };
 
-  if (!payload.name || !payload.district || !payload.city || !payload.area) return;
+  // A blank GV reads as 0, and the GV prices every plot: never save that.
+  if (!payload.name || !payload.district || !payload.city || !payload.area || !(payload.guideline_value > 0)) return;
 
   const { error } = await getSupabase().from("projects").update(payload).eq("id", id);
   if (error) return;
 
   await logAudit(actor, "project", id, "update", payload.name);
+
+  // The Guideline Value IS the plot rate: plot value = GV × sq.ft. Bookings keep
+  // their own snapshot (total_plot_value), so this never changes an existing deal.
+  const { data: repriced } = await getSupabase()
+    .from("plots")
+    .update({ price_per_sqft: payload.guideline_value })
+    .eq("project_id", id)
+    .neq("price_per_sqft", payload.guideline_value)
+    .select("id");
+  if (repriced?.length) {
+    await logAudit(actor, "project", id, "price_update", `${repriced.length} plots repriced to guideline value ₹${payload.guideline_value}`);
+  }
+
   revalidatePath(`/inventory/manage/${id}`);
   revalidatePath(`/projects/${id}`);
   revalidatePath("/projects");

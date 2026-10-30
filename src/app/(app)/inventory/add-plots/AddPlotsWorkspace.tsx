@@ -13,6 +13,7 @@ export interface WorkspaceProject {
   city: string;
   district: string;
   status: string;
+  guideline_value: number;
   groups: { id: string; name: string }[];
   plots: {
     id: string;
@@ -134,8 +135,8 @@ export default function AddPlotsWorkspace({ projects }: { projects: WorkspacePro
               <input name="sqft" type="number" min={1} step="0.01" className="input" required />
             </div>
             <div>
-              <label className="label">Price / Sq.ft (₹)</label>
-              <input name="price_per_sqft" type="number" min={0} step="0.01" className="input" defaultValue={0} />
+              <label className="label">GV / Sq.ft</label>
+              <div className="input bg-[var(--surface-2)] tabular-nums">{inr(project.guideline_value)}</div>
             </div>
             <div>
               <label className="label">Current Status</label>

@@ -165,7 +165,6 @@ export async function createPlot(formData: FormData): Promise<void> {
   const plot_category_id = String(formData.get("plot_category_id") || "") || null;
   const plot_no = String(formData.get("plot_no") || "").trim();
   const sqft = Number(formData.get("sqft") || 0);
-  const price_per_sqft = Number(formData.get("price_per_sqft") || 0);
   const description = String(formData.get("description") || "").trim() || null;
   const statusInput = String(formData.get("status") || "available");
   const status = (CREATABLE_PLOT_STATUSES as readonly string[]).includes(statusInput)
@@ -174,6 +173,14 @@ export async function createPlot(formData: FormData): Promise<void> {
 
   // Block (category) is mandatory — a plot must belong to a category.
   if (!project_id || !plot_category_id || !plot_no || sqft <= 0) return;
+
+  // The project's Guideline Value IS the plot rate: plot value = GV × sq.ft.
+  const { data: project } = await getSupabase()
+    .from("projects")
+    .select("guideline_value")
+    .eq("id", project_id)
+    .maybeSingle();
+  const price_per_sqft = Number(project?.guideline_value || 0);
 
   const { data, error } = await getSupabase()
     .from("plots")
@@ -200,17 +207,8 @@ export async function updatePlotCategory(formData: FormData): Promise<void> {
   if (project_id) revalidatePath(`/projects/${project_id}`);
 }
 
-export async function updatePlotPrice(formData: FormData): Promise<void> {
-  const actor = await requireCapability("manage_plots");
-  const id = String(formData.get("id") || "");
-  const price_per_sqft = Number(formData.get("price_per_sqft") || 0);
-  if (!id) return;
-  await getSupabase().from("plots").update({ price_per_sqft }).eq("id", id);
-  await logAudit(actor, "plot", id, "price_update", String(price_per_sqft));
-  revalidatePath(`/plots/${id}`);
-}
-
-// Full edit of a plot's details (no/plot no, sq.ft, price, category, description).
+// Full edit of a plot's details (no/plot no, sq.ft, category, description). The
+// rate is not editable here: it follows the project's Guideline Value.
 // Existing bookings snapshot their own value, so editing the plot is safe.
 export async function updatePlot(formData: FormData): Promise<void> {
   const actor = await requireCapability("manage_plots");
@@ -218,14 +216,13 @@ export async function updatePlot(formData: FormData): Promise<void> {
   const project_id = String(formData.get("project_id") || "");
   const plot_no = String(formData.get("plot_no") || "").trim();
   const sqft = Number(formData.get("sqft") || 0);
-  const price_per_sqft = Number(formData.get("price_per_sqft") || 0);
   const plot_category_id = String(formData.get("plot_category_id") || "") || null;
   const description = String(formData.get("description") || "").trim() || null;
   if (!id || !plot_no || sqft <= 0) return;
 
   await getSupabase()
     .from("plots")
-    .update({ plot_no, sqft, price_per_sqft, plot_category_id, description })
+    .update({ plot_no, sqft, plot_category_id, description })
     .eq("id", id);
   await logAudit(actor, "plot", id, "update", plot_no);
   if (project_id) revalidatePath(`/inventory/manage/${project_id}`);

@@ -48,7 +48,7 @@ export const PROJECT_COLUMNS: ImportColumn[] = [
   { key: "project_type", header: "project_type", required: true, example: "affordable", note: "Dropdown — type exactly: affordable or luxury", options: PROJECT_TYPE_OPTS },
   { key: "status", header: "status", example: "draft", note: "Dropdown — type exactly: draft, active, on_hold or closed (default draft)", options: PROJECT_STATUS_OPTS },
   { key: "branch", header: "branch", example: "Main Branch", note: "Branch / office (optional)" },
-  { key: "guideline_value", header: "guideline_value", example: 1500, note: "₹ per sq.ft guideline value (optional)" },
+  { key: "guideline_value", header: "guideline_value", example: 1500, note: "₹ per sq.ft guideline value. Whole plot price = this × plot sq.ft (needed before adding plots)" },
   { key: "director_gold_coupon", header: "director_gold_coupon", example: 0, note: "Director Gold Coupon ₹ per sq.ft (optional, default 0)" },
   { key: "director_digital_coupon", header: "director_digital_coupon", example: 0, note: "Director Digital Coupon ₹ per sq.ft (optional, default 0)" },
   { key: "senior_director_gold_coupon", header: "senior_director_gold_coupon", example: 0, note: "Senior Director Gold Coupon ₹ per sq.ft (optional, default 0)" },
@@ -70,7 +70,6 @@ export const PLOT_COLUMNS: ImportColumn[] = [
   { key: "block", header: "block", example: "Phase 1", note: "Block / category name (free text) — created automatically if new" },
   { key: "plot_no", header: "plot_no", required: true, example: "A-101", note: "Plot number (required, unique within the project)" },
   { key: "sqft", header: "sqft", required: true, example: 1200, note: "Plot area in sq.ft (required, number > 0)" },
-  { key: "price_per_sqft", header: "price_per_sqft", example: 1500, note: "₹ per sq.ft — drives plot value (optional, default 0). Value = sqft × this." },
   { key: "description", header: "description", example: "Corner plot", note: "Notes (optional)" },
   { key: "status", header: "status", example: "available", note: "Dropdown — type exactly: available (Vacant) or blocked (Not Vacant); default available", options: PLOT_STATUS_OPTS },
 ];
@@ -105,10 +104,10 @@ export const PROJECT_EXAMPLE_ROWS: Record<string, string | number>[] = [
 ];
 
 export const PLOT_EXAMPLE_ROWS: Record<string, string | number>[] = [
-  { project: "Green Valley", block: "Phase 1", plot_no: "A-101", sqft: 1200, price_per_sqft: 1500, description: "Corner plot", status: "available" },
-  { project: "Green Valley", block: "Phase 1", plot_no: "A-102", sqft: 1000, price_per_sqft: 1500, description: "", status: "available" },
-  { project: "Green Valley", block: "Phase 2", plot_no: "B-201", sqft: 1500, price_per_sqft: 1650, description: "East facing", status: "blocked" },
-  { project: "Riverside Enclave", block: "Block A", plot_no: "R-01", sqft: 2400, price_per_sqft: 2200, description: "River view", status: "available" },
+  { project: "Green Valley", block: "Phase 1", plot_no: "A-101", sqft: 1200, description: "Corner plot", status: "available" },
+  { project: "Green Valley", block: "Phase 1", plot_no: "A-102", sqft: 1000, description: "", status: "available" },
+  { project: "Green Valley", block: "Phase 2", plot_no: "B-201", sqft: 1500, description: "East facing", status: "blocked" },
+  { project: "Riverside Enclave", block: "Block A", plot_no: "R-01", sqft: 2400, description: "River view", status: "available" },
 ];
 
 // ── Enum normalizers (accept the code or the human label, case-insensitive) ──

@@ -18,12 +18,16 @@ export default function PolicyFields({ p }: { p?: Partial<Project> }) {
           for this project.
         </p>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Num name="guideline_value" label="Guideline Value (₹ / sq.ft)" def={v("guideline_value", 0)} />
+          <Num name="guideline_value" label="Guideline Value (₹ / sq.ft) *" def={v("guideline_value", 0)} min={0.01} required />
           <Num name="director_gold_coupon" label="Director Gold Coupon (₹ / sq.ft)" def={v("director_gold_coupon", 0)} />
           <Num name="director_digital_coupon" label="Director Digital Coupon (₹ / sq.ft)" def={v("director_digital_coupon", 0)} />
           <Num name="senior_director_gold_coupon" label="Senior Director Gold Coupon (₹ / sq.ft)" def={v("senior_director_gold_coupon", 0)} />
           <Num name="director_tools_coupon" label="Director Tools Coupon (₹ / sq.ft)" def={v("director_tools_coupon", 0)} />
         </div>
+        <p className="mt-3 text-xs text-[var(--muted)]">
+          Whole plot price = Guideline Value × plot sq.ft. Saving a new value reprices every plot in this
+          project. Existing blockings and bookings keep their own value.
+        </p>
       </div>
 
       {/* Blocking & Booking — Admin panel · New Project Form §3 */}
@@ -74,12 +78,14 @@ function Num({
   def,
   min = 0,
   max,
+  required,
 }: {
   name: string;
   label: string;
   def: number;
   min?: number;
   max?: number;
+  required?: boolean;
 }) {
   // step="any" so any rupee/percentage value is accepted. A fixed step (e.g. 50)
   // makes the browser reject values off the step grid with "enter a valid value",
@@ -87,7 +93,7 @@ function Num({
   return (
     <div>
       <label className="label">{label}</label>
-      <input name={name} type="number" min={min} max={max} step="any" className="input" defaultValue={def} />
+      <input name={name} type="number" min={min} max={max} step="any" className="input" defaultValue={def} required={required} />
     </div>
   );
 }
