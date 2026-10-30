@@ -21,6 +21,14 @@ export default async function NewRegistrationPage({
   if (!bookingId) redirect("/registrations");
 
   const sb = getSupabase();
+  // Already registered (a stale link or the browser's back button): show that one.
+  const { data: existing } = await sb
+    .from("registrations")
+    .select("id")
+    .eq("booking_id", bookingId)
+    .limit(1);
+  if (existing?.length) redirect(`/registrations/${existing[0].id}`);
+
   const { data } = await sb
     .from("bookings")
     .select("*, plots(*), customers(name, mobile), projects(name)")

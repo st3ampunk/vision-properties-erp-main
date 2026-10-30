@@ -139,13 +139,14 @@ function IssueModal({ row, onClose }: { row: CouponRow; onClose: () => void }) {
             <div>
               <input type="hidden" name="quantity" value={0} />
               <label className="label">Value (₹)</label>
-              <input name="value" type="number" min={0} step="0.01" className="input" defaultValue={0} />
+              {/* At 0 the server records nothing, yet the modal still closes. */}
+              <input name="value" type="number" min={0.01} step="0.01" className="input" required />
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="label">Quantity</label>
-                <input name="quantity" type="number" min={0} className="input" defaultValue={1} />
+                <input name="quantity" type="number" min={1} className="input" defaultValue={1} required />
               </div>
               <div>
                 <label className="label">Value (₹, optional)</label>

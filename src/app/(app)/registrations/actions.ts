@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
 import { requireCapability } from "@/lib/auth";
 import { logAudit, notify } from "@/lib/audit";
+import { captureError } from "@/lib/errors/capture";
 import { getDistrictScope, projectInScope } from "@/lib/scope";
 import { exact } from "@/lib/format";
 import { cashAllowed } from "@/lib/options";
@@ -54,6 +55,15 @@ export async function createRegistration(formData: FormData): Promise<void> {
       .eq("id", booking_id)
       .maybeSingle();
     if (bkStatus?.status === "cancelled") redirect(`/bookings/${booking_id}`);
+
+    // A booking registers once. A second submit (stale tab, browser back) would
+    // write a second registration and issue every coupon and token again.
+    const { data: existing } = await sb
+      .from("registrations")
+      .select("id")
+      .eq("booking_id", booking_id)
+      .limit(1);
+    if (existing?.length) redirect(`/registrations/${existing[0].id}`);
   }
 
   const { data, error } = await sb
@@ -163,7 +173,7 @@ export async function createRegistration(formData: FormData): Promise<void> {
     ].filter((r) => r.uid && r.value > 0) as { uid: string; type: string; value: number }[];
 
     if (rows.length) {
-      await sb.from("coupons").insert(
+      const { error: couponError } = await sb.from("coupons").insert(
         rows.map((r) => ({
           user_id: r.uid,
           type: r.type,
@@ -179,6 +189,16 @@ export async function createRegistration(formData: FormData): Promise<void> {
           project_id,
         })),
       );
+      // The registration stands either way, so a failure here must be seen:
+      // nothing retries it, and the Director's balance would just be short.
+      if (couponError) {
+        await captureError(new Error(`Registration coupons not issued: ${couponError.message}`), {
+          module: "registrations",
+          route: "/registrations/new",
+          httpMethod: "POST",
+          context: { registration_id: data.id, booking_id },
+        });
+      }
     }
   }
 

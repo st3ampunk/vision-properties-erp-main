@@ -109,7 +109,7 @@ export async function sweepCabTokens(): Promise<number> {
         .maybeSingle();
       if (!claimed) return;
 
-      await sb.from("coupons").insert({
+      const { error } = await sb.from("coupons").insert({
         user_id: b.director_id,
         type: "cab",
         quantity: 3,
@@ -121,6 +121,12 @@ export async function sweepCabTokens(): Promise<number> {
         plot_id: b.plot_id,
         project_id: b.project_id,
       });
+      if (error) {
+        // Nothing was issued: hand the claim back so the next sweep retries,
+        // otherwise these tokens are lost for good.
+        await sb.from("bookings").update({ cab_tokens_issued: false }).eq("id", b.id);
+        return;
+      }
       issued += 1;
     }),
   );
