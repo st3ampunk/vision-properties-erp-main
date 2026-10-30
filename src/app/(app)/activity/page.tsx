@@ -13,25 +13,11 @@ import {
   UserCircle,
   Layers,
 } from "@/components/icons";
+import { ENTITIES, auditLogQuery, parseActivityFilters, type AuditRow } from "./filters";
 
 export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 50;
-
-// Entity types written by logAudit across the app.
-const ENTITIES = [
-  "project",
-  "plot",
-  "plot_category",
-  "booking",
-  "payment",
-  "registration",
-  "request",
-  "customer",
-  "coupon",
-  "user",
-  "report",
-] as const;
 
 const ENTITY_ICON: Record<string, React.ReactNode> = {
   project: <Building size={14} />,
@@ -62,17 +48,6 @@ function actionTone(action: string): "green" | "blue" | "amber" | "red" | "gray"
   return "gray";
 }
 
-interface AuditRow {
-  id: string;
-  actor_id: string | null;
-  actor_name: string | null;
-  entity: string;
-  entity_id: string | null;
-  action: string;
-  details: string | null;
-  created_at: string;
-}
-
 export default async function ActivityLogPage({
   searchParams,
 }: {
@@ -83,11 +58,8 @@ export default async function ActivityLogPage({
   const sb = getSupabase();
 
   const sp = await searchParams;
-  const q = (sp.q ?? "").trim();
-  const entity = ENTITIES.includes((sp.entity ?? "") as (typeof ENTITIES)[number])
-    ? (sp.entity as string)
-    : "";
-  const actor = (sp.actor ?? "").trim();
+  const filters = parseActivityFilters(sp);
+  const { q, entity, actor } = filters;
   const page = Math.max(1, Number(sp.page) || 1);
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
@@ -100,23 +72,7 @@ export default async function ActivityLogPage({
     .order("full_name");
   const users = (userRows ?? []) as { id: string; full_name: string }[];
 
-  let query = sb
-    .from("audit_log")
-    .select("id, actor_id, actor_name, entity, entity_id, action, details, created_at", {
-      count: "exact",
-    })
-    .order("created_at", { ascending: false });
-
-  if (entity) query = query.eq("entity", entity);
-  if (actor) query = query.eq("actor_id", actor);
-  if (q) {
-    const like = `%${q}%`;
-    query = query.or(
-      `actor_name.ilike.${like},action.ilike.${like},entity.ilike.${like},details.ilike.${like}`,
-    );
-  }
-
-  const { data, count } = await query.range(from, to);
+  const { data, count } = await auditLogQuery(sb, filters, { count: "exact" }).range(from, to);
   const rows = (data ?? []) as AuditRow[];
   const total = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -184,9 +140,21 @@ export default async function ActivityLogPage({
         )}
       </form>
 
-      <div className="mb-2 text-xs text-[var(--muted)]">
-        {total.toLocaleString("en-IN")} {total === 1 ? "entry" : "entries"}
-        {hasFilters ? " (filtered)" : ""}
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs text-[var(--muted)]">
+          {total.toLocaleString("en-IN")} {total === 1 ? "entry" : "entries"}
+          {hasFilters ? " (filtered)" : ""}
+        </span>
+        {total > 0 && (
+          <div className="flex flex-wrap gap-2">
+            <a href={`/activity/export${qs({ format: "xlsx" })}`} className="btn-ghost whitespace-nowrap" style={{ padding: "5px 12px", fontSize: 12 }}>
+              ↓ Download Excel
+            </a>
+            <a href={`/activity/export${qs({ format: "csv" })}`} className="btn-ghost whitespace-nowrap" style={{ padding: "5px 12px", fontSize: 12 }}>
+              ↓ Download CSV
+            </a>
+          </div>
+        )}
       </div>
 
       {rows.length === 0 ? (
