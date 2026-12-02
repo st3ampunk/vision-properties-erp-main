@@ -133,7 +133,7 @@ export default function BookingsTable({
         )}
         {/* Promote a pending blocking to a full booking (blocking → booking) —
             opens a payment/loan popup that records the advance. */}
-        {r.status === "pending" && r.book_mode === "blocking" && canConvert && (
+        {(r.status === "pending" || r.status === "confirmed") && r.book_mode === "blocking" && canConvert && (
           <ConvertToBookingButton
             bookingId={r.id}
             advanceRequired={r.advance_required}

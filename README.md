@@ -76,3 +76,4 @@ More docs: [error handling](docs/ERROR_HANDLING.md) and [older SQL migrations](s
 - **Route handlers skip the app layout.** Each one must check login and Page Config itself. The middleware also skips `.xlsx` paths, so download routes must not end in that extension.
 - **Times are stored in UTC but read in IST.** ExcelJS writes dates as UTC, so shift them by 5:30 before writing a sheet.
 - **CSV files need care.** Add a BOM so ₹ displays in Excel, and escape cells starting with `=`, `+`, `-` or `@` so they can't run as formulas.
+- **A button's condition must match every state its action allows.** Approving a blocking leaves it `confirmed`, but Convert to Booking only showed while it was `pending`, so approved blockings had no way forward. Server actions should also report a failed write instead of returning silently.

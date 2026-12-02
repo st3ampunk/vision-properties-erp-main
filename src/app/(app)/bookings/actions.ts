@@ -1234,10 +1234,17 @@ export async function convertToBooking(formData: FormData): Promise<void> {
 
   const { data: booking } = await sb
     .from("bookings")
-    .select("id, plot_id, project_id")
+    .select("id, plot_id, project_id, book_mode, status")
     .eq("id", id)
     .maybeSingle();
   if (!booking) return;
+  // Only a LIVE blocking converts — pending, or already approved ('confirmed',
+  // plot 'blocked'). A released or cancelled one (e.g. a stale tab left open on
+  // a plot that has since gone back to the company) must never be revived: its
+  // plot may already belong to someone else.
+  if (booking.book_mode !== "blocking" || !["pending", "confirmed"].includes(booking.status)) {
+    redirect(`/bookings/${id}?error=convert_gone`);
+  }
 
   const { data: project } = await sb
     .from("projects")
@@ -1260,7 +1267,7 @@ export async function convertToBooking(formData: FormData): Promise<void> {
     redirect(`/bookings/${id}?error=cash_limit`);
   }
 
-  await sb
+  const { data: converted, error: convertErr } = await sb
     .from("bookings")
     .update({
       book_mode: "booking",
@@ -1270,7 +1277,15 @@ export async function convertToBooking(formData: FormData): Promise<void> {
       mode_of_payment: mode,
       loan_token_by,
     })
-    .eq("id", id);
+    .eq("id", id)
+    // Guard against a release/cancel landing between the read above and now.
+    .eq("book_mode", "blocking")
+    .in("status", ["pending", "confirmed"])
+    .select("id")
+    .maybeSingle();
+  // Nothing converted → record no payment, and say so instead of failing silently.
+  if (convertErr) redirect(`/bookings/${id}?error=convert_failed`);
+  if (!converted) redirect(`/bookings/${id}?error=convert_gone`);
   // The plot is NOT flipped to 'booked' here: the converted deal is back at
   // 'pending' and Admin or Post-Sales has to confirm it again (confirmBooking does the
   // flip). The plot stays exactly as the blocking left it in the meantime.

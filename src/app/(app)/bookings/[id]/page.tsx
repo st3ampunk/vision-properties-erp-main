@@ -63,6 +63,9 @@ const BOOKING_ERRORS: Record<string, string> = {
   pay_details: "Nothing was saved — fill in the payment details the chosen mode needs (e.g. cheque number, UPI transaction ID).",
   pay_reason: "Nothing was deleted — give a reason for deleting the payment.",
   pay_failed: "The payment couldn't be saved. Please try again.",
+  convert_gone:
+    "This hold can't be converted — it has been released or cancelled. Block the plot again to start a new deal.",
+  convert_failed: "The conversion couldn't be saved, so nothing was changed. Please try again.",
   verify_failed:
     "The verification couldn't be saved, so the bill is still on hold. Please try again — if it keeps failing, the database update for bill verification has not been applied yet.",
 };
@@ -450,7 +453,9 @@ export default async function BookingDetailPage({
                 </form>
               )}
 
-              {b.book_mode === "blocking" && b.status === "pending" && canConvert && (
+              {/* An APPROVED blocking (confirmed, plot 'blocked') is converted too —
+                  that is the normal path: approve the blocking, then book it. */}
+              {b.book_mode === "blocking" && (b.status === "pending" || b.status === "confirmed") && canConvert && (
                 <ConvertToBookingButton
                   bookingId={b.id}
                   advanceRequired={b.advance_required}
